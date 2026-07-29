@@ -7,7 +7,8 @@ const DEPORTES = ['futbol', 'padel', 'tenis', 'basquet'];
 export default function Publicar() {
   const [form, setForm] = useState({ nombre: '', direccion: '', ciudad: '', precio_hora: '', descripcion: '' });
   const [deportes, setDeportes] = useState([]);
-  const [estado, setEstado] = useState(null); // null | 'ok' | 'err'
+  const [foto, setFoto] = useState(null);
+  const [estado, setEstado] = useState(null);
   const [enviando, setEnviando] = useState(false);
 
   function set(campo, valor) {
@@ -23,6 +24,22 @@ export default function Publicar() {
     setEnviando(true);
     setEstado(null);
 
+    let foto_url = null;
+
+    if (foto) {
+      const nombreArchivo = `${Date.now()}-${foto.name}`;
+      const { error: errorSubida } = await supabase.storage.from('fotos-canchas').upload(nombreArchivo, foto);
+
+      if (errorSubida) {
+        setEstado('err');
+        setEnviando(false);
+        return;
+      }
+
+      const { data: publica } = supabase.storage.from('fotos-canchas').getPublicUrl(nombreArchivo);
+      foto_url = publica.publicUrl;
+    }
+
     const { error } = await supabase.from('canchas').insert({
       nombre: form.nombre,
       direccion: form.direccion,
@@ -30,6 +47,7 @@ export default function Publicar() {
       precio_hora: parseInt(form.precio_hora, 10),
       descripcion: form.descripcion,
       deportes,
+      foto_url,
     });
 
     setEnviando(false);
@@ -39,6 +57,7 @@ export default function Publicar() {
       setEstado('ok');
       setForm({ nombre: '', direccion: '', ciudad: '', precio_hora: '', descripcion: '' });
       setDeportes([]);
+      setFoto(null);
     }
   }
 
@@ -59,6 +78,9 @@ export default function Publicar() {
 
         <label>Precio por hora</label>
         <input required type="number" value={form.precio_hora} onChange={(e) => set('precio_hora', e.target.value)} placeholder="18000" />
+
+        <label>Foto de la cancha</label>
+        <input type="file" accept="image/*" onChange={(e) => setFoto(e.target.files[0])} />
 
         <label>Deportes disponibles</label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
