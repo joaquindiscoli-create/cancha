@@ -24,6 +24,13 @@ export default async function Home() {
         <div className="grid">
           {canchas.map((c) => (
             <a key={c.id} href={`/cancha/${c.id}`} className="card">
+              {c.foto_url && (
+                <img
+                  src={c.foto_url}
+                  alt={c.nombre}
+                  style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 12, marginBottom: 10 }}
+                />
+              )}
               <h3>{c.nombre}</h3>
               <p>{c.direccion}, {c.ciudad}</p>
               <p>{(c.deportes || []).join(' · ')}</p>
